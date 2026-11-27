@@ -33,6 +33,9 @@
 .styled :global(.ProseMirror) li p { text-indent: 0; }
 .styled :global(.ProseMirror) h1 { font: 700 calc(var(--doc-tamanho) * 14 / 12) / 1.5 var(--doc-fonte); }
 .styled :global(.ProseMirror) :is(h2, h3, h4) { font: 700 var(--doc-tamanho) / 1.5 var(--doc-fonte); }
+/* imagem no texto (G3): no máximo a largura útil, mantendo a proporção; parágrafo só com imagem sem recuo */
+.page :global(.ProseMirror) img { max-width: 100%; height: auto; vertical-align: bottom; }
+.styled :global(.ProseMirror) p:has(> img:only-child) { text-indent: 0; }
 .page .pageH2 { margin: 6px 0 0; font: 600 18px Inter, sans-serif; }
 .page p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--paper-prose); }
 .page a { color: var(--paper-accent); }

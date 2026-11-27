@@ -15,7 +15,9 @@ import { useWorkspace, type OpenDoc } from '../../store/workspace';
 import { LeftPanel } from '../../shell/ProjectPanel';
 import { MathLine, isKnownUnit } from '../../math/MathLine';
 import { holdKeys } from '../../math/MathField';
-import { TextEditor } from '../TextEditor';
+import { TextEditor, activeTextEditor, insertImage } from '../TextEditor';
+import { platform } from '../../platform';
+import { IMAGE_EXT, extOf, extOfType, fileToBase64, imageDataUrl, saveImage } from './imagens';
 import { SourceView } from '../SourceView';
 import { Grafico2D } from '../grafico/Grafico2D';
 import { useGraphTools } from '../grafico/ferramentas';
@@ -231,7 +233,25 @@ export function Caderno({ doc }: { doc: OpenDoc }) {
     if (!setMeta('estilo', estiloYaml({ ...cur, tamanho }))) return set({ status: 'Este caderno não tem cabeçalho para guardar a fonte' });
     set({ status: `Fonte: ${cur.fonte} ${tamanho} pt` });
   };
-  const CELL_CMDS = ['caderno.texto', 'caderno.calculo', 'caderno.funcao', 'caderno.grafico', 'caderno.verificacao', 'caderno.paginaA4', 'caderno.fonteMaior', 'caderno.fonteMenor'];
+  // imagens (ADENDO 07, G3): a cópia vai para <nome>_arquivos/, então o caderno precisa estar salvo numa pasta
+  const SAVE_FIRST = 'Salve o caderno antes de inserir imagens: elas ficam numa pasta ao lado dele';
+  const imageFile = async (file: File): Promise<string | null> => {
+    const ext = extOfType(file.type);
+    if (!doc.path) { set({ status: SAVE_FIRST }); return null; }
+    if (!ext) { set({ status: 'Tipo de imagem não aceito (use PNG, JPG, GIF ou BMP)' }); return null; }
+    return saveImage(doc.path, await fileToBase64(file), ext);
+  };
+  const pickImage = async () => {
+    if (!doc.path) return set({ status: SAVE_FIRST });
+    const [path] = await platform.openDialog([{ name: 'Imagens', extensions: IMAGE_EXT }], false, dirname(doc.path));
+    if (!path) return;
+    if (!IMAGE_EXT.includes(extOf(path))) return set({ status: 'Tipo de imagem não aceito (use PNG, JPG, GIF ou BMP)' });
+    const src = await saveImage(doc.path, await platform.readBase64(path), extOf(path));
+    const ed = activeTextEditor; // o último texto em edição neste caderno: a imagem entra no ponto do cursor
+    if (ed && !ed.isDestroyed && articleRef.current?.contains(ed.view.dom)) insertImage(ed, src);
+    else insertAfter(`![](${src})`); // sem texto em edição: num parágrafo novo, depois da célula selecionada
+  };
+  const CELL_CMDS = ['inserir.imagem', 'caderno.texto', 'caderno.calculo', 'caderno.funcao', 'caderno.grafico', 'caderno.verificacao', 'caderno.paginaA4', 'caderno.fonteMaior', 'caderno.fonteMenor'];
   useEffect(() => {
     register('caderno.texto', { run: () => insertAfter('Novo parágrafo.') });
     register('caderno.calculo', { run: () => insertAfter(fence('calc', 'calc', '')) });
@@ -239,6 +259,7 @@ export function Caderno({ doc }: { doc: OpenDoc }) {
     register('caderno.verificacao', { run: () => insertAfter(fence('verificar', 'verificacao', '')) });
     register('caderno.grafico', { run: () => insertAfter(fence('grafico', 'grafico', NEW_GRAPH.trimEnd())) }); // gráfico 2D de função (ADENDO 06, 5.4)
     register('caderno.paginaA4', { label: 'Página A4', run: toggleA4 }); // ADENDO 07, G1
+    register('inserir.imagem', { label: 'Imagem', run: () => void pickImage().catch((e: unknown) => set({ status: `Não foi possível inserir a imagem: ${e instanceof Error ? e.message : String(e)}` })) }); // G3
     register('caderno.fonteMaior', { label: 'Aumentar fonte', run: () => fontStep(1) }); // ADENDO 07, G2
     register('caderno.fonteMenor', { label: 'Diminuir fonte', run: () => fontStep(-1) });
   });
@@ -331,6 +352,7 @@ export function Caderno({ doc }: { doc: OpenDoc }) {
             <div key={`t${si}`} data-text-start={tr.start} data-text-end={tr.end} className={s.prose}>
               <TextEditor markdown={tr.md}
                 resolveLink={(t) => resolveLink(t, doc.path)} onOpenLink={openNote}
+                imageUrl={(src) => (doc.path ? imageDataUrl(doc.path, src) : Promise.reject(new Error(SAVE_FIRST)))} onImageFile={imageFile}
                 onChange={(md) => {
                   const cur = textRanges(useWorkspace.getState().openDocs.find((x) => x.id === doc.id)?.text ?? '')[si];
                   if (cur && md !== cur.md) edit(doc.id, cur.start, cur.end, md);

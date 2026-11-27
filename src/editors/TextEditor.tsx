@@ -3,9 +3,10 @@ import { useEffect, useRef } from 'react';
 import { useEditor, EditorContent, Extension, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
+import Image from '@tiptap/extension-image';
 import { Markdown } from 'tiptap-markdown';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 
 /**
  * Quebras de página do caderno em A4 (ADENDO 07, G1.2): espaço em cima de um parágrafo, título ou lista para ele
@@ -34,6 +35,37 @@ const PageBreaks = Extension.create({
   },
 });
 
+/**
+ * Imagem no texto do caderno (ADENDO 07, G3): no arquivo o caminho é relativo ao caderno (`cabos-cc_arquivos/imagem-1.png`);
+ * para mostrar, `resolve` devolve a imagem pronta (data: URL). Sem resolver, mostra o aviso no lugar.
+ */
+const DocImage = Image.extend<{ resolve: ((src: string) => Promise<string>) | null; inline: boolean; allowBase64: boolean; HTMLAttributes: Record<string, unknown> }>({
+  addOptions() { return { inline: false, allowBase64: false, HTMLAttributes: {}, resolve: null }; }, // as da extensão de imagem, mais o resolve
+  addNodeView() {
+    const resolve = this.options.resolve;
+    return ({ node }) => {
+      const img = document.createElement('img');
+      img.className = 'doc-image';
+      img.draggable = false;
+      let shown = '';
+      const load = (src: string, alt: string) => {
+        img.alt = alt;
+        if (src === shown) return;
+        shown = src;
+        if (!resolve || /^(data|https?):/.test(src)) { img.src = src; return; }
+        resolve(src).then((u) => { if (shown === src) img.src = u; }, () => { if (shown === src) { img.removeAttribute('src'); img.alt = `Imagem não encontrada: ${decodeURI(src)}`; } });
+      };
+      load(String(node.attrs.src ?? ''), String(node.attrs.alt ?? ''));
+      return { dom: img, update: (n) => { if (n.type !== node.type) return false; load(String(n.attrs.src ?? ''), String(n.attrs.alt ?? '')); return true; } };
+    };
+  },
+});
+
+/** Põe uma imagem no ponto do cursor do editor (Inserir > Imagem, G3). */
+export function insertImage(ed: Editor, src: string): void {
+  ed.chain().focus().setImage({ src }).run();
+}
+
 /** Aplica as quebras de página de um editor (posição do nó no documento e espaço em px); só despacha se mudou. */
 export function setPageBreaks(ed: Editor, breaks: { pos: number; px: number }[]): void {
   if (ed.isDestroyed || breaksKey.getState(ed.state)?.list === JSON.stringify(breaks)) return;
@@ -59,11 +91,13 @@ type Props = {
   onChange: (md: string) => void; // só quando o usuário edita
   resolveLink?: (target: string) => string | null;
   onOpenLink?: (target: string) => void;
+  imageUrl?: (src: string) => Promise<string>; // imagem do texto pronta para mostrar (G3)
+  onImageFile?: (file: File) => Promise<string | null>; // imagem colada ou arrastada: grava a cópia e devolve o caminho
 };
 
-export function TextEditor({ markdown, className, autoFocus, typedBefore, onChange, resolveLink, onOpenLink }: Props) {
-  const cb = useRef({ onChange, resolveLink, onOpenLink });
-  cb.current = { onChange, resolveLink, onOpenLink };
+export function TextEditor({ markdown, className, autoFocus, typedBefore, onChange, resolveLink, onOpenLink, imageUrl, onImageFile }: Props) {
+  const cb = useRef({ onChange, resolveLink, onOpenLink, imageUrl, onImageFile });
+  cb.current = { onChange, resolveLink, onOpenLink, imageUrl, onImageFile };
   const timer = useRef(0);
   const typedOnce = useRef(false);
   // último Markdown que editor e arquivo têm em comum: comparar com ele evita serializar o texto todo
@@ -78,12 +112,29 @@ export function TextEditor({ markdown, className, autoFocus, typedBefore, onChan
     });
   };
 
+  const dropImages = (view: EditorView, files: File[], pos: number, event: Event) => {
+    const images = files.filter((f) => f.type.startsWith('image/'));
+    if (!images.length || !cb.current.onImageFile) return false;
+    event.preventDefault();
+    void (async () => {
+      for (const f of images) {
+        const src = await cb.current.onImageFile!(f);
+        if (!src || view.isDestroyed) continue;
+        const node = view.state.schema.nodes.image.create({ src });
+        view.dispatch(view.state.tr.insert(Math.min(pos, view.state.doc.content.size), node));
+        pos += node.nodeSize;
+      }
+    })();
+    return true;
+  };
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ codeBlock: false }),
       Link.configure({ openOnClick: false, autolink: false, protocols: ['prisma'] }),
       Markdown.configure({ html: false, linkify: false, breaks: false, transformPastedText: true }),
       PageBreaks,
+      DocImage.configure({ inline: true, resolve: (src) => cb.current.imageUrl?.(src) ?? Promise.reject(new Error('sem pasta')) }),
     ],
     content: toEditor(markdown),
     onCreate: ({ editor: ed }) => markLinks(ed),
@@ -98,6 +149,9 @@ export function TextEditor({ markdown, className, autoFocus, typedBefore, onChan
       }, 300);
     },
     editorProps: {
+      // imagem colada (Ctrl+V) ou arrastada para o texto: grava a cópia e põe no ponto (G3)
+      handlePaste: (view, event) => dropImages(view, [...(event.clipboardData?.files ?? [])], view.state.selection.from, event),
+      handleDrop: (view, event) => dropImages(view, [...(event.dataTransfer?.files ?? [])], view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from, event),
       handleClickOn: (_view, _pos, _node, _nodePos, event) => {
         const a = (event.target as HTMLElement).closest('a');
         const href = a?.getAttribute('href');

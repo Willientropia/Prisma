@@ -82,3 +82,46 @@ test('[G-05] Início → Aumentar e Diminuir fonte mudam o tamanho do corpo (8 a
   for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Diminuir fonte' }).click();
   await expect.poll(() => dev(page).text()).toContain('estilo: {fonte: Arial, tamanho: 8}'); // não passa de 8
 });
+
+// G3: imagem 2 × 2 px em PNG (o disco simulado guarda o base64 como texto)
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR42mP8z8DwnwEIGBmhDAYGACYQAf9+QD3LAAAAAElFTkSuQmCC';
+const DOCS = 'C:/Users/voce/Documents';
+
+test('[G-06] Inserir → Imagem copia o arquivo para <nome>_arquivos/, grava ![](...) e mostra a imagem no ponto do cursor', async ({ page }) => {
+  await openA4(page, A4, 'Antes da imagem.\n');
+  await dev(page).write(`${DOCS}/fotos/painel.png`, PNG);
+  await page.locator('[data-pagina="caderno"] .ProseMirror p').filter({ hasText: 'Antes da imagem.' }).click(); // cursor no texto
+  await page.keyboard.press('End');
+  await dev(page).answer(`${DOCS}/fotos/painel.png`);
+  await ribbon(page, 'Inserir');
+  await page.getByRole('button', { name: 'Imagem', exact: true }).click();
+  await expect.poll(() => dev(page).text()).toContain('Antes da imagem.![](a4_arquivos/imagem-1.png)');
+  expect(await dev(page).read(`${DOCS}/a4_arquivos/imagem-1.png`)).toBe(PNG); // cópia igual; o original fica onde estava
+  expect(await dev(page).read(`${DOCS}/fotos/painel.png`)).toBe(PNG);
+  await expect.poll(() => page.locator('[data-pagina="caderno"] img.doc-image').evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(2);
+});
+
+test('[G-07] colar uma imagem (Ctrl+V) no texto faz a mesma cópia; a segunda vira imagem-2', async ({ page }) => {
+  await openA4(page, A4, 'Texto com imagem colada.\n');
+  await dev(page).write(`${DOCS}/a4_arquivos/imagem-1.png`, PNG); // já existe uma: a colada vira imagem-2
+  const p = page.locator('[data-pagina="caderno"] .ProseMirror p').filter({ hasText: 'Texto com imagem colada.' });
+  await p.click();
+  await page.keyboard.press('End');
+  await p.evaluate((el, b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], 'image.png', { type: 'image/png' }));
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, PNG);
+  await expect.poll(() => dev(page).text()).toContain('Texto com imagem colada.![](a4_arquivos/imagem-2.png)');
+  expect(await dev(page).read(`${DOCS}/a4_arquivos/imagem-2.png`)).toBe(PNG);
+});
+
+test('[G-08] caderno ainda não salvo: inserir imagem pede para salvar antes, sem abrir a escolha de arquivo', async ({ page }) => {
+  await start(page);
+  await dev(page).newDoc('caderno');
+  await ribbon(page, 'Inserir');
+  await page.getByRole('button', { name: 'Imagem', exact: true }).click();
+  await expect(page.locator('footer span').first()).toHaveText('Salve o caderno antes de inserir imagens: elas ficam numa pasta ao lado dele');
+  expect(await dev(page).dialogs()).toEqual([]);
+});
