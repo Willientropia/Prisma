@@ -50,6 +50,9 @@ export const ICONS = {
   focus: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   frame: 'M3 3h18v18H3zM7 7h10v10H7z', // moldura das regiões
   moon: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z', // página escura do caderno
+  fontUp: 'M3 19l5-14 5 14M5 14h6M18 10V4M15 7l3-3 3 3', // ADENDO 07: aumentar fonte
+  fontDown: 'M3 19l5-14 5 14M5 14h6M18 4v6M15 7l3 3 3-3', // diminuir fonte
+  page: 'M6 2h12v20H6zM9 6h6M9 10h6M9 14h4', // página A4
 } as const;
 
 export type IconName = keyof typeof ICONS;

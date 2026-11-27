@@ -5,7 +5,7 @@ Lido em toda sessão, por qualquer modelo. Siga sempre.
 ## Como trabalhar (protocolo enxuto, decisão do usuário em 12/11: agilidade primeiro)
 
 - Uma sessão, uma pasta, vários tickets em sequência. Sem worktree nova por ticket e sem sessão orquestradora: cada worktree custa 3 a 4 GB de disco e disputa a porta 1420.
-- Tickets em `docs/TICKETS-FOLHA.md`. Leia só o ticket e os arquivos que ele cita; dos documentos, só a seção indicada (índice abaixo).
+- Tickets em `docs/TICKETS-CADERNO.md` (lote atual, 27/11) e `docs/TICKETS-FOLHA.md`. Leia só o ticket e os arquivos que ele cita; dos documentos, só a seção indicada (índice abaixo).
 - Não varra o repositório. Para achar algo, use Grep ou o subagente `explorador`.
 - Sonnet por padrão. Opus com plano só para desenho grande (ribbon, gráfico 2D, importação do `.sm`).
 - Resposta final curta: o que mudou, arquivos, testes rodados. Sem recapitular passos.
@@ -25,7 +25,7 @@ O Prisma roda num VPS. A pasta do projeto, com `node_modules`, `src-tauri/target
 ## Índice dos documentos (na raiz)
 
 SPEC · ADENDO-01 formatos · 02 edição visual · 03 testes · 04 abas · 05 semântica SMath ·
-06 teclado/assistente/ribbon/gráficos · MANUTENCAO-01 engenharia · MANUTENCAO-02 robustez ·
+06 teclado/assistente/ribbon/gráficos · 07 caderno como documento (A4, estilos, imagens) · MANUTENCAO-01 engenharia · MANUTENCAO-02 robustez ·
 `referencia-*.dc.html` (visual exato).
 Conflito entre adendos: vale o de número maior. MANUTENCAO-* valem sempre e não mudam comportamento.
 

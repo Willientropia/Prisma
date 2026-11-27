@@ -30,6 +30,7 @@ export const RIBBONS: Record<DocType, Record<CommandTab, RibbonGroup[]>> = {
     inicio: g([
       ['Células', [['caderno.texto', 'Texto', 'text'], ['caderno.calculo', 'Cálculo', 'calc'], ['caderno.funcao', 'Função', 'fn'], ['caderno.grafico', 'Gráfico', 'plot'], ['caderno.verificacao', 'Verificação', 'check']]],
       ['Texto', [['texto.negrito', 'Negrito', 'bold'], ['texto.italico', 'Itálico', 'italic'], ['texto.titulo', 'Título', 'heading'], ['texto.lista', 'Lista', 'list'], ['texto.link', 'Link', 'link']]],
+      ['Fonte', [['caderno.fonteMaior', 'Aumentar fonte', 'fontUp'], ['caderno.fonteMenor', 'Diminuir fonte', 'fontDown']]], // ADENDO 07, G2
       ['Biblioteca', [['funcao.inserir', 'Inserir função', 'lib'], ['caderno.salvarNaBiblioteca', 'Salvar na biblioteca', 'import']]],
       ['Cálculo', [['calc.tudo', 'Calcular tudo', 'run'], ['calc.interromper', 'Interromper', 'stop']]],
       ['Unidades', [['unidades.sistema', 'Sistema', 'ruler'], ['unidades.converter', 'Converter', 'calc']]],
@@ -39,7 +40,7 @@ export const RIBBONS: Record<DocType, Record<CommandTab, RibbonGroup[]>> = {
       ['Matemática', [['inserir.matriz', 'Matriz', 'grid'], ['inserir.somatorio', 'Somatório', 'sigma']]],
     ]),
     exibir: g([
-      ['Exibição', [['exibir.justificativas', 'Justificativas', 'eye'], ['exibir.soResultados', 'Só resultados', 'check'], ['exibir.codigo', 'Código-fonte', 'code'], ['exibir.paginaEscura', 'Página escura', 'moon']]],
+      ['Exibição', [['caderno.paginaA4', 'Página A4', 'page'], ['exibir.justificativas', 'Justificativas', 'eye'], ['exibir.soResultados', 'Só resultados', 'check'], ['exibir.codigo', 'Código-fonte', 'code'], ['exibir.paginaEscura', 'Página escura', 'moon']]], // Página A4: ADENDO 07, G1
       ['Navegação', [['exibir.estrutura', 'Estrutura', 'section'], ['exibir.dependencias', 'Dependências', 'tree'], ['exibir.zoom', 'Zoom', 'zoom']]],
     ]),
     saida: g([

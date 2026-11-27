@@ -1,9 +1,44 @@
 // Texto do caderno editado já formatado (ADENDO 02, B1 e B7): TipTap, gravado como Markdown.
 import { useEffect, useRef } from 'react';
-import { useEditor, EditorContent, type Editor } from '@tiptap/react';
+import { useEditor, EditorContent, Extension, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import { Markdown } from 'tiptap-markdown';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+
+/**
+ * Quebras de página do caderno em A4 (ADENDO 07, G1.2): espaço em cima de um parágrafo, título ou lista para ele
+ * começar na página seguinte. Vai como decoração do ProseMirror, que não reescreve o Markdown nem entra no desfazer.
+ */
+const breaksKey = new PluginKey<{ list: string; set: DecorationSet }>('quebras');
+const PageBreaks = Extension.create({
+  name: 'quebras',
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      key: breaksKey,
+      state: {
+        init: () => ({ list: '', set: DecorationSet.empty }),
+        apply(tr, old) {
+          const next = tr.getMeta(breaksKey) as { pos: number; px: number }[] | undefined;
+          if (!next) return { list: old.list, set: old.set.map(tr.mapping, tr.doc) };
+          const deco = next.flatMap(({ pos, px }) => {
+            const node = tr.doc.nodeAt(pos);
+            return node ? [Decoration.node(pos, pos + node.nodeSize, { style: `margin-top: ${px}px`, 'data-quebra': String(px) })] : [];
+          });
+          return { list: JSON.stringify(next), set: DecorationSet.create(tr.doc, deco) };
+        },
+      },
+      props: { decorations: (state) => breaksKey.getState(state)?.set },
+    })];
+  },
+});
+
+/** Aplica as quebras de página de um editor (posição do nó no documento e espaço em px); só despacha se mudou. */
+export function setPageBreaks(ed: Editor, breaks: { pos: number; px: number }[]): void {
+  if (ed.isDestroyed || breaksKey.getState(ed.state)?.list === JSON.stringify(breaks)) return;
+  ed.view.dispatch(ed.state.tr.setMeta(breaksKey, breaks).setMeta('addToHistory', false));
+}
 
 /** Editor com foco mais recente: os botões do grupo Texto do ribbon agem nele. */
 export let activeTextEditor: Editor | null = null;
@@ -48,6 +83,7 @@ export function TextEditor({ markdown, className, autoFocus, typedBefore, onChan
       StarterKit.configure({ codeBlock: false }),
       Link.configure({ openOnClick: false, autolink: false, protocols: ['prisma'] }),
       Markdown.configure({ html: false, linkify: false, breaks: false, transformPastedText: true }),
+      PageBreaks,
     ],
     content: toEditor(markdown),
     onCreate: ({ editor: ed }) => markLinks(ed),

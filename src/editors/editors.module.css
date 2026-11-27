@@ -22,6 +22,17 @@
   background: var(--paper); color: var(--paper-text); box-shadow: var(--shadow-page);
 }
 .page h1 { margin: 0; font: 700 24px Inter, sans-serif; }
+
+/* ADENDO 07: caderno em A4. As folhas ficam atrás do texto; a paginação (paginacao.ts) empurra o que não cabe */
+.a4Sheets { position: relative; flex: none; }
+.a4Sheet { position: absolute; left: 0; right: 0; background: var(--paper); box-shadow: var(--shadow-page); }
+.pageA4 { position: relative; z-index: 1; max-width: none; background: transparent; box-shadow: none; }
+/* estilo do documento (G2): ABNT, espaçamento 1,5, justificado, recuo de 1,25 cm; títulos na mesma fonte */
+.styled :global(.ProseMirror) p, .styled :global(.ProseMirror) li { font-family: var(--doc-fonte); font-size: var(--doc-tamanho); line-height: 1.5; }
+.styled :global(.ProseMirror) p { text-align: justify; text-indent: 1.25cm; }
+.styled :global(.ProseMirror) li p { text-indent: 0; }
+.styled :global(.ProseMirror) h1 { font: 700 calc(var(--doc-tamanho) * 14 / 12) / 1.5 var(--doc-fonte); }
+.styled :global(.ProseMirror) :is(h2, h3, h4) { font: 700 var(--doc-tamanho) / 1.5 var(--doc-fonte); }
 .page .pageH2 { margin: 6px 0 0; font: 600 18px Inter, sans-serif; }
 .page p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--paper-prose); }
 .page a { color: var(--paper-accent); }

@@ -1,6 +1,6 @@
 // Mais de 300 linhas: o caderno reúne texto, blocos de cálculo e gráfico num componente e já passava do limite antes do A6-9.
 // Caderno (SPEC 7.1 + ADENDO 02, B7): texto formatado (TipTap) e blocos com uma linha MathLive por linha de cálculo.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
 import { fnName, resolveLibraries, sameDef } from '../../format/library';
 import { readLibraryFiles } from '../../engine/run';
@@ -22,6 +22,8 @@ import { useGraphTools } from '../grafico/ferramentas';
 import { isGraph2DBody, NEW_GRAPH, seriesOf, setSeries } from '../../format/grafico';
 import type { Graph2D } from '../../engine/grafico';
 import s from '../editors.module.css';
+import { ESTILO_ABNT, TAMANHO, estiloOf, estiloYaml, fontStack, geometry, paginaOf, paginaYaml, setMetaLine } from './pagina';
+import { usePagination } from './paginacao';
 import { PanelSplitter } from '../../shell/paineis';
 
 export const BLOCK_LABEL: Record<string, string> = {
@@ -100,6 +102,11 @@ export function Caderno({ doc }: { doc: OpenDoc }) {
   const [focus, setFocus] = useState<Focus>(null);
   const [pending, setPending] = useState<number | null>(null);
   const stale = useStale();
+  // caderno como documento (ADENDO 07): modo de página e estilo vêm do cabeçalho
+  const pagina = useMemo(() => paginaOf(parsed.meta), [parsed.meta]);
+  const estilo = useMemo(() => estiloOf(parsed.meta), [parsed.meta]);
+  const articleRef = useRef<HTMLElement>(null);
+  const pages = usePagination(articleRef, pagina);
 
   // recálculo: as linhas já esperam 150 ms depois da última tecla; aqui só junta mudanças do mesmo instante
   useEffect(() => { const t = setTimeout(() => void recalc(doc.id), 0); return () => clearTimeout(t); }, [doc.id, doc.text, projectPath]);
@@ -204,13 +211,36 @@ export function Caderno({ doc }: { doc: OpenDoc }) {
     return `${prefix}-${n}`;
   };
   const fence = (type: string, prefix: string, body: string) => '```' + `${type} {#${nextId(prefix)}}\n${body}\n` + '```';
-  const CELL_CMDS = ['caderno.texto', 'caderno.calculo', 'caderno.funcao', 'caderno.grafico', 'caderno.verificacao'];
+  /** Troca uma linha do cabeçalho (pagina, estilo) sem mexer no resto do arquivo. */
+  const setMeta = (key: string, line: string): boolean => {
+    const text = useWorkspace.getState().openDocs.find((x) => x.id === doc.id)?.text ?? '';
+    const fm = parse(text).frontmatterRaw;
+    const next = setMetaLine(text, key, line);
+    if (next === text) return false;
+    edit(doc.id, 0, fm.length, next.slice(0, next.length - (text.length - fm.length)));
+    return true;
+  };
+  const toggleA4 = () => {
+    const cur = paginaOf(parse(useWorkspace.getState().openDocs.find((x) => x.id === doc.id)?.text ?? '').meta);
+    if (!setMeta('pagina', paginaYaml({ ...cur, a4: !cur.a4 }))) return set({ status: 'Este caderno não tem cabeçalho para guardar o modo de página' });
+    set({ status: cur.a4 ? 'Modo contínuo' : 'Página A4' });
+  };
+  const fontStep = (d: number) => {
+    const cur = estiloOf(parse(useWorkspace.getState().openDocs.find((x) => x.id === doc.id)?.text ?? '').meta) ?? ESTILO_ABNT;
+    const tamanho = Math.min(TAMANHO.max, Math.max(TAMANHO.min, cur.tamanho + d));
+    if (!setMeta('estilo', estiloYaml({ ...cur, tamanho }))) return set({ status: 'Este caderno não tem cabeçalho para guardar a fonte' });
+    set({ status: `Fonte: ${cur.fonte} ${tamanho} pt` });
+  };
+  const CELL_CMDS = ['caderno.texto', 'caderno.calculo', 'caderno.funcao', 'caderno.grafico', 'caderno.verificacao', 'caderno.paginaA4', 'caderno.fonteMaior', 'caderno.fonteMenor'];
   useEffect(() => {
     register('caderno.texto', { run: () => insertAfter('Novo parágrafo.') });
     register('caderno.calculo', { run: () => insertAfter(fence('calc', 'calc', '')) });
     register('caderno.funcao', { run: () => insertAfter(fence('funcao', 'funcao', '')) });
     register('caderno.verificacao', { run: () => insertAfter(fence('verificar', 'verificacao', '')) });
     register('caderno.grafico', { run: () => insertAfter(fence('grafico', 'grafico', NEW_GRAPH.trimEnd())) }); // gráfico 2D de função (ADENDO 06, 5.4)
+    register('caderno.paginaA4', { label: 'Página A4', run: toggleA4 }); // ADENDO 07, G1
+    register('caderno.fonteMaior', { label: 'Aumentar fonte', run: () => fontStep(1) }); // ADENDO 07, G2
+    register('caderno.fonteMenor', { label: 'Diminuir fonte', run: () => fontStep(-1) });
   });
   useEffect(() => () => CELL_CMDS.forEach((id) => register(id, { run: undefined })), []);
 
@@ -280,9 +310,14 @@ export function Caderno({ doc }: { doc: OpenDoc }) {
     );
   };
 
-  const page = (
-    <div className={s.workspace}>
-      <article className={s.page} data-pagina="caderno">
+  const g = geometry(pagina);
+  // estilo do documento (G2): fonte e tamanho do corpo em variáveis CSS; o A4 também leva as margens
+  const docStyle = {
+    ...(estilo ? { '--doc-fonte': fontStack(estilo.fonte), '--doc-tamanho': `${(estilo.tamanho * 4) / 3}px` } : {}),
+    ...(pagina.a4 ? { padding: `${g.top}px ${g.right}px ${g.bottom}px ${g.left}px`, width: g.width } : {}),
+  } as CSSProperties;
+  const article = (
+      <article ref={articleRef} className={[s.page, pagina.a4 && s.pageA4, estilo && s.styled].filter(Boolean).join(' ')} style={docStyle} data-pagina="caderno" data-formato={pagina.a4 ? 'A4' : 'continuo'}>
         {parsed.metaError && <p className={s.paperError}>Frontmatter inválido: {parsed.metaError}</p>}
         {result?.libErrors.map((e) => <p key={e} className={s.paperError}>{e}</p>)}
         {parsed.segments.map((seg, si) => {
@@ -304,6 +339,15 @@ export function Caderno({ doc }: { doc: OpenDoc }) {
           );
         })}
       </article>
+  );
+  const page = (
+    <div className={s.workspace}>
+      {pagina.a4 ? (
+        <div className={s.a4Sheets} style={{ width: g.width, height: pages * g.step - g.gap }}>
+          {Array.from({ length: pages }, (_, k) => <div key={k} className={s.a4Sheet} data-folha={k + 1} style={{ top: k * g.step, height: g.height }} />)}
+          {article}
+        </div>
+      ) : article}
     </div>
   );
 

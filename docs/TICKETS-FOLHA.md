@@ -1,6 +1,7 @@
 # Tickets — foco na folha livre
 
 Até a folha ficar redonda, só estes tickets. MANUTENCAO-01, ADENDO-06 e o resto do app ficam parados.
+**Exceção (decisão do usuário, 27/11):** o lote do caderno como documento (`docs/TICKETS-CADERNO.md`, ADENDO 07) passa na frente do Lote F3.
 Legenda: **[R]** = `revisor` no diff antes do commit. Arquivo principal: `src/editors/folha/Folha.tsx`.
 
 ## Lote F1 — o que você vê quebrado hoje

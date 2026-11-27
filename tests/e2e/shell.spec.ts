@@ -13,9 +13,9 @@ const FILES = {
 // SPEC 6 (copiado da tabela, não do código), mais o grupo Texto (ADENDO 02 B7) e Código-fonte (B1)
 const RIBBON: Record<keyof typeof FILES, Record<string, string[]>> = {
   caderno: {
-    Início: ['Células: Texto, Cálculo, Função, Gráfico, Verificação', 'Texto: Negrito, Itálico, Título, Lista, Link', 'Biblioteca: Inserir função, Salvar na biblioteca', 'Cálculo: Calcular tudo, Interromper', 'Unidades: Sistema, Converter'],
+    Início: ['Células: Texto, Cálculo, Função, Gráfico, Verificação', 'Texto: Negrito, Itálico, Título, Lista, Link', 'Fonte: Aumentar fonte, Diminuir fonte', 'Biblioteca: Inserir função, Salvar na biblioteca', 'Cálculo: Calcular tudo, Interromper', 'Unidades: Sistema, Converter'], // Fonte: ADENDO 07 (pedido do usuário em 27/11)
     Inserir: ['Conteúdo: Tabela, Imagem, Link para nota', 'Matemática: Matriz, Somatório'],
-    Exibir: ['Exibição: Justificativas, Só resultados, Código-fonte, Página escura', 'Navegação: Estrutura, Dependências, Zoom', 'Painéis: Painel esquerdo, Painel direito, Recolher faixa, Modo foco'], // Painéis: pedido do usuário em 14/11; mudança do teste autorizada por ele ("aceite automático" da etapa, 14/11). Página escura: pedido do usuário em 15/11
+    Exibir: ['Exibição: Página A4, Justificativas, Só resultados, Código-fonte, Página escura', 'Navegação: Estrutura, Dependências, Zoom', 'Painéis: Painel esquerdo, Painel direito, Recolher faixa, Modo foco'], // Painéis: pedido do usuário em 14/11; mudança do teste autorizada por ele ("aceite automático" da etapa, 14/11). Página escura: pedido do usuário em 15/11. Página A4: ADENDO 07 (pedido do usuário em 27/11)
     Saída: ['Saída: Exportar, Imprimir, Enviar ao LaTeX', 'Integração: Gerar SKILL.md'],
   },
   folha: {
