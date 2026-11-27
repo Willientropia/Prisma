@@ -365,7 +365,7 @@ export function Caderno({ doc }: { doc: OpenDoc }) {
   const page = (
     <div className={s.workspace}>
       {pagina.a4 ? (
-        <div className={s.a4Sheets} style={{ width: g.width, height: pages * g.step - g.gap }}>
+        <div className={s.a4Sheets} data-folhas="caderno" style={{ width: g.width, height: pages * g.step - g.gap }}>
           {Array.from({ length: pages }, (_, k) => <div key={k} className={s.a4Sheet} data-folha={k + 1} style={{ top: k * g.step, height: g.height }} />)}
           {article}
         </div>

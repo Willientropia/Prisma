@@ -21,8 +21,10 @@ describe('[G] cabeçalho do caderno', () => {
     const a4 = setMetaLine(DOC, 'pagina', paginaYaml({ a4: true, margins: [3, 2, 2, 3] }));
     expect(a4).toBe(DOC.replace('versao_formato: 1\n', 'pagina: {formato: A4, margens: [3, 2, 2, 3]}\nversao_formato: 1\n'));
     const cont = setMetaLine(a4, 'pagina', paginaYaml({ a4: false, margins: [3, 2, 2, 3] }));
-    expect(cont).toBe(DOC.replace('versao_formato: 1\n', 'pagina: {formato: continuo}\nversao_formato: 1\n'));
-    expect(setMetaLine(cont, 'estilo', estiloYaml({ fonte: 'Arial', tamanho: 13 })).split('\n').filter((l) => /^(pagina|estilo):/.test(l))).toEqual(['pagina: {formato: continuo}', 'estilo: {fonte: Arial, tamanho: 13}']);
+    expect(cont).toBe(DOC.replace('versao_formato: 1\n', 'pagina: {formato: continuo, margens: [3, 2, 2, 3]}\nversao_formato: 1\n')); // margens próprias ficam
+    expect(paginaOf(parse(cont).meta)).toEqual({ a4: false, margins: [3, 2, 2, 3] }); // e voltam ao A4 iguais
+    expect(paginaYaml({ a4: false, margins: [1.2, 1.4, 1.2, 1.4] })).toBe('pagina: {formato: continuo}'); // as padrão, não
+    expect(setMetaLine(cont, 'estilo', estiloYaml({ fonte: 'Arial', tamanho: 13 })).split('\n').filter((l) => /^(pagina|estilo):/.test(l))).toEqual(['pagina: {formato: continuo, margens: [3, 2, 2, 3]}', 'estilo: {fonte: Arial, tamanho: 13}']);
   });
 });
 

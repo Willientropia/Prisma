@@ -23,7 +23,7 @@ test('[G-01] caderno novo nasce em A4, Arial 12: cabeçalho com pagina e estilo,
   await start(page);
   await dev(page).newDoc('caderno');
   const text = await dev(page).text();
-  expect(text).toContain('pagina: {formato: A4, margens: [3, 2, 2, 3]}\nestilo: {fonte: Arial, tamanho: 12}\nversao_formato: 1\n');
+  expect(text).toContain('pagina: {formato: A4, margens: [1.2, 1.4, 1.2, 1.4]}\nestilo: {fonte: Arial, tamanho: 12}\nversao_formato: 1\n');
   await expect(art(page)).toHaveAttribute('data-formato', 'A4');
   await expect(page.locator('[data-folha]')).toHaveCount(1);
   expect(await page.locator('[data-folha="1"]').evaluate((e) => [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)])).toEqual([794, 1123]);
@@ -38,7 +38,7 @@ test('[G-02] Exibir → Página A4 alterna A4 e contínuo e grava só a linha pa
   await page.getByRole('button', { name: 'Página A4', exact: true }).click();
   await expect(art(page)).toHaveAttribute('data-formato', 'continuo');
   await expect(page.locator('[data-folha]')).toHaveCount(0);
-  expect(await dev(page).text()).toBe(before.replace('pagina: {formato: A4, margens: [3, 2, 2, 3]}', 'pagina: {formato: continuo}'));
+  expect(await dev(page).text()).toBe(before.replace('pagina: {formato: A4, margens: [3, 2, 2, 3]}', 'pagina: {formato: continuo, margens: [3, 2, 2, 3]}')); // margens ABNT do arquivo ficam guardadas
   expect(await page.locator('[data-quebra]').count()).toBe(0); // no contínuo não sobra espaço de quebra
   await page.getByRole('button', { name: 'Página A4', exact: true }).click();
   await expect(art(page)).toHaveAttribute('data-formato', 'A4');

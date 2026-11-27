@@ -4,7 +4,8 @@ import { lines, parse } from '../../format/doc';
 /** 96 px por polegada: 1 cm = 37,795 px. */
 export const CM = 96 / 2.54;
 export const A4 = { width: Math.round(21 * CM), height: Math.round(29.7 * CM), gap: 24 }; // 794 × 1123 px
-const ABNT_MARGINS: [number, number, number, number] = [3, 2, 2, 3]; // cm: cima, direita, baixo, esquerda
+// cm: cima, direita, baixo, esquerda. A margem do caderno de antes (44 e 52 px), pedida pelo usuário em 27/11 no lugar da ABNT
+const MARGINS: [number, number, number, number] = [1.2, 1.4, 1.2, 1.4];
 
 export type Pagina = { a4: boolean; margins: [number, number, number, number] };
 export type Estilo = { fonte: string; tamanho: number };
@@ -14,7 +15,7 @@ export const TAMANHO = { min: 8, max: 20 };
 /** Modo de página do cabeçalho: sem a linha, ou com formato contínuo, é o caderno contínuo de sempre (G1, G4). */
 export function paginaOf(meta: Record<string, unknown>): Pagina {
   const p = meta.pagina as { formato?: unknown; margens?: unknown } | undefined;
-  const m = Array.isArray(p?.margens) && p.margens.length === 4 && p.margens.every((x) => typeof x === 'number' && x >= 0 && x < 10) ? (p.margens as Pagina['margins']) : ABNT_MARGINS;
+  const m = Array.isArray(p?.margens) && p.margens.length === 4 && p.margens.every((x) => typeof x === 'number' && x >= 0 && x < 10) ? (p.margens as Pagina['margins']) : MARGINS;
   return { a4: String(p?.formato ?? '').toUpperCase() === 'A4', margins: m };
 }
 
@@ -26,7 +27,12 @@ export function estiloOf(meta: Record<string, unknown>): Estilo | null {
   return { fonte: typeof e.fonte === 'string' && e.fonte.trim() ? e.fonte.trim() : ESTILO_ABNT.fonte, tamanho: t >= TAMANHO.min && t <= TAMANHO.max ? t : ESTILO_ABNT.tamanho };
 }
 
-export const paginaYaml = (p: Pagina) => (p.a4 ? `pagina: {formato: A4, margens: [${p.margins.join(', ')}]}` : 'pagina: {formato: continuo}');
+/** No contínuo as margens ficam guardadas quando não são as padrão: voltar ao A4 as recupera. */
+export const paginaYaml = (p: Pagina) => {
+  const m = `margens: [${p.margins.join(', ')}]`;
+  if (p.a4) return `pagina: {formato: A4, ${m}}`;
+  return p.margins.join() === MARGINS.join() ? 'pagina: {formato: continuo}' : `pagina: {formato: continuo, ${m}}`;
+};
 export const estiloYaml = (e: Estilo) => `estilo: {fonte: ${e.fonte}, tamanho: ${e.tamanho}}`;
 
 /**

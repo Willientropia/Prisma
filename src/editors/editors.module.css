@@ -21,6 +21,8 @@
   width: 100%; max-width: 760px; padding: 44px 52px; display: flex; flex-direction: column; gap: 14px;
   background: var(--paper); color: var(--paper-text); box-shadow: var(--shadow-page);
 }
+/* contínuo: a página tem pelo menos a altura de uma folha A4 na mesma largura (760 × √2) e cresce com o texto (pedido do usuário, 27/11) */
+.page:not(.pageA4) { min-height: 1075px; }
 .page h1 { margin: 0; font: 700 24px Inter, sans-serif; }
 
 /* ADENDO 07: caderno em A4. As folhas ficam atrás do texto; a paginação (paginacao.ts) empurra o que não cabe */

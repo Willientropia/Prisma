@@ -113,8 +113,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const TEMPLATES: Record<DocType, (nome: string) => string> = {
-  // caderno novo em A4 ABNT, Arial 12 (ADENDO 07, G1 e G2)
-  caderno: (t) => `---\ntipo: caderno\ntitulo: ${t}\nbibliotecas: []\nunidades: SI\ncriado: ${today()}\npagina: {formato: A4, margens: [3, 2, 2, 3]}\nestilo: {fonte: Arial, tamanho: 12}\nversao_formato: 1\n---\n\n# ${t}\n`,
+  // caderno novo em A4 com a margem do caderno de antes, Arial 12 (ADENDO 07, G1 e G2)
+  caderno: (t) => `---\ntipo: caderno\ntitulo: ${t}\nbibliotecas: []\nunidades: SI\ncriado: ${today()}\npagina: {formato: A4, margens: [1.2, 1.4, 1.2, 1.4]}\nestilo: {fonte: Arial, tamanho: 12}\nversao_formato: 1\n---\n\n# ${t}\n`,
   folha: (t) => `---\ntipo: folha\ntitulo: ${t}\nbibliotecas: []\npagina: {largura: 1200, altura: 1600, grade: 20}\ncriado: ${today()}\nversao_formato: 1\n---\n`,
   lib: (t) => `---\ntipo: biblioteca\nnome: ${t}\nid: ${t.toLowerCase()}\nversao: 0.1\nconstantes: {}\nversao_formato: 1\n---\n`,
   tex: () => `\\documentclass[12pt]{article}\n\\usepackage{prisma}\n\n\\begin{document}\n\n\\section{Introdução}\n\n\\end{document}\n`,

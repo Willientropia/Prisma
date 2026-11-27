@@ -112,7 +112,7 @@
 /* Página escura do caderno (guia Exibir, botão Página escura; pedido do usuário, 15/11): a página usa as cores da folha livre.
    Só na tela: ao imprimir (html.printing, @media print) a página volta a ser branca. */
 @media screen {
-  html[data-caderno-escuro]:not(.printing) [data-pagina='caderno'] {
+  html[data-caderno-escuro]:not(.printing) :is([data-pagina='caderno'], [data-folhas='caderno']) { /* as folhas A4 ficam atrás do texto (ADENDO 07) */
     color-scheme: dark; /* barra de rolagem dentro do campo do MathLive, onde o estilo global não chega */
     --paper: var(--bg-grid);
     --paper-text: var(--math-var);

@@ -9,14 +9,16 @@ sem deixar de ser texto aberto (Markdown com blocos de cálculo, SPEC 3).
 - **A4**: páginas separadas na tela, uma embaixo da outra, como no Word. Ao chegar ao fim da área útil
   de uma página, o conteúdo segue na próxima. É o padrão de caderno **novo**.
 - **Contínuo**: a página branca sem quebras de hoje, para textos longos. É o modo dos cadernos que já existem.
+  A página tem pelo menos a altura de uma folha A4 na mesma largura e cresce com o texto (pedido do usuário, 27/11).
 - Alterna em **Exibir → Página A4** (botão ligado ou desligado). A escolha fica no arquivo e vale por documento.
 
-### G1.1 Medidas do A4 (ABNT)
+### G1.1 Medidas do A4
 
 | Medida | Valor | Na tela (96 px por polegada) |
 |---|---|---|
 | Papel | 210 × 297 mm | 794 × 1123 px |
-| Margens | cima 3 cm, direita 2 cm, baixo 2 cm, esquerda 3 cm | 113, 76, 76, 113 px |
+| Margens | cima 1,2 cm, direita 1,4 cm, baixo 1,2 cm, esquerda 1,4 cm (a margem do caderno de antes; o usuário trocou a ABNT por ela em 27/11) | 45, 53, 45, 53 px |
+| Outras margens | podem ser gravadas no arquivo (por exemplo ABNT: `margens: [3, 2, 2, 3]`) | |
 | Espaço entre páginas na tela | | 24 px |
 
 ### G1.2 Quebras
@@ -27,7 +29,7 @@ sem deixar de ser texto aberto (Markdown com blocos de cálculo, SPEC 3).
   (Quebrar um parágrafo no meio, linha a linha, fica para depois.)
 - As quebras só existem na tela e na impressão: o arquivo não guarda onde cada página começa.
 
-## G2. Estilos do documento (ABNT: Arial 12)
+## G2. Estilos do documento (Arial 12)
 
 - O cabeçalho do arquivo guarda o estilo do documento: fonte e tamanho do corpo do texto.
 - Padrão ABNT: **Arial 12 pt**, espaçamento 1,5, texto justificado, recuo de 1,25 cm na primeira linha do parágrafo.
@@ -54,7 +56,7 @@ sem deixar de ser texto aberto (Markdown com blocos de cálculo, SPEC 3).
 Cabeçalho (frontmatter), duas linhas novas e opcionais:
 
 ```yaml
-pagina: {formato: A4, margens: [3, 2, 2, 3]}   # cm: cima, direita, baixo, esquerda
+pagina: {formato: A4, margens: [1.2, 1.4, 1.2, 1.4]}   # cm: cima, direita, baixo, esquerda
 estilo: {fonte: Arial, tamanho: 12}            # pt
 ```
 
