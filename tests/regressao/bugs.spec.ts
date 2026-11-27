@@ -468,3 +468,21 @@ test('[BUG-036] teclas digitadas enquanto a região nova monta contam como ediç
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // sai antes de qualquer evento de digitação
   await expect.poll(() => dev(page).text()).toContain('```calc {#calc-1 x=100 y=100}\nL := 5\n```');
 });
+
+test('[BUG-039] letra digitada logo depois do Espaço que vira a região em texto: entra no texto, mesmo antes de o editor ter foco', async ({ page }) => {
+  await start(page);
+  await dev(page).newDoc('folha');
+  await page.getByLabel('Folha').click({ position: { x: 100, y: 100 } });
+  await page.keyboard.type('batata', { delay: 40 });
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('MATH-FIELD');
+  // o TipTap foca o editor de texto no quadro de animação seguinte; sob carga esse quadro demora (falhava 4 em 30 no verify)
+  await page.evaluate(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => window.setTimeout(() => raf(cb), 300) as unknown as number;
+  });
+  await page.keyboard.press('Space');
+  await page.keyboard.type('c'); // dentro da janela: o editor de texto ainda não tem o foco
+  await page.waitForTimeout(1000);
+  await page.keyboard.type('asa');
+  await expect.poll(() => dev(page).text()).toContain('batata casa');
+});

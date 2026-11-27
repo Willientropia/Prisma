@@ -80,10 +80,17 @@ export function TextEditor({ markdown, className, autoFocus, typedBefore, onChan
 
   useEffect(() => {
     if (!autoFocus || !editor || editor.isFocused) return;
+    // O TipTap só foca no quadro seguinte. As teclas guardadas são pegas quando o foco chega: pegas antes, a guarda
+    // acabava e a tecla digitada nesse intervalo não ia para lugar nenhum (BUG-039: "batata casa" virava "batata asa").
+    const take = () => {
+      if (typedOnce.current) return; // uma vez só: o efeito pode rodar de novo antes do foco pegar
+      typedOnce.current = true;
+      const extra = typedBefore?.();
+      if (extra) editor.commands.insertContent({ type: 'text', text: extra }); // como nó de texto: em string o HTML tiraria o espaço do começo
+    };
+    editor.once('focus', take);
     editor.commands.focus('end');
-    const extra = typedOnce.current ? '' : typedBefore?.(); // uma vez só: o efeito pode rodar de novo antes do foco pegar
-    typedOnce.current = true;
-    if (extra) editor.commands.insertContent({ type: 'text', text: extra }); // como nó de texto: em string o HTML tiraria o espaço do começo
+    return () => { editor.off('focus', take); };
   }, [autoFocus, editor]);
 
   useEffect(() => () => { clearTimeout(timer.current); if (activeTextEditor === editor) activeTextEditor = null; }, [editor]);
