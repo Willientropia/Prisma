@@ -29,6 +29,8 @@
 .a4Sheets { position: relative; flex: none; }
 .a4Sheet { position: absolute; left: 0; right: 0; background: var(--paper); box-shadow: var(--shadow-page); }
 .pageA4 { position: relative; z-index: 1; max-width: none; background: transparent; box-shadow: none; }
+/* a quebra de página ocupa a margem de cima dos elementos do texto: sem margem própria, a conta de paginacao.ts fecha */
+.pageA4 :global(.ProseMirror) > * { margin-top: 0; }
 /* estilo do documento (G2): ABNT, espaçamento 1,5, justificado, recuo de 1,25 cm; títulos na mesma fonte */
 .styled :global(.ProseMirror) p, .styled :global(.ProseMirror) li { font-family: var(--doc-fonte); font-size: var(--doc-tamanho); line-height: 1.5; }
 .styled :global(.ProseMirror) p { text-align: justify; text-indent: 1.25cm; }

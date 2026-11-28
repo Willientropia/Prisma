@@ -41,12 +41,18 @@ export function usePagination(ref: RefObject<HTMLElement | null>, pagina: Pagina
     if (!art || !pagina.a4) return;
     const g = geometry(pagina);
     let frame = 0;
+    // guarda de progresso: quebras que mudam a cada passada sem parar (um elemento que oscila na borda) param depois
+    // de 20 passadas seguidas; a contagem recomeça quando uma passada não muda nada
+    let streak = 0;
     const run = () => {
       frame = 0;
+      if (streak > 20) return;
       const base = art.getBoundingClientRect().top;
       const flow = flowOf(art);
       const rects = flow.map((f) => f.el.getBoundingClientRect()); // lê tudo antes de escrever: um só cálculo de layout
       const need = pageBreaks(flow.map((f, i) => ({ top: rects[i].top - base, height: rects[i].height, extra: extraOf(f.el) })), g);
+      const changed = flow.some((f, i) => extraOf(f.el) !== need[i]);
+      streak = changed ? streak + 1 : 0;
       const byEditor = new Map<Editor, { pos: number; px: number }[]>();
       flow.forEach((f, i) => {
         if (!f.ed) return setBlockBreak(f.el, need[i]);

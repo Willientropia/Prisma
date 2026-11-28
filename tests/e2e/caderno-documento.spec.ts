@@ -125,3 +125,19 @@ test('[G-08] caderno ainda não salvo: inserir imagem pede para salvar antes, se
   await expect(page.locator('footer span').first()).toHaveText('Salve o caderno antes de inserir imagens: elas ficam numa pasta ao lado dele');
   expect(await dev(page).dialogs()).toEqual([]);
 });
+
+test('[G-09] colar texto do Word ou do Excel (texto com uma imagem do trecho junto) cola o texto, sem figura', async ({ page }) => {
+  await openA4(page, A4, 'Texto antes.\n');
+  const p = page.locator('[data-pagina="caderno"] .ProseMirror p').filter({ hasText: 'Texto antes.' });
+  await p.click();
+  await page.keyboard.press('End');
+  await p.evaluate((el, b64) => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', ' colado do Word');
+    dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], 'image.png', { type: 'image/png' }));
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, PNG);
+  await expect.poll(() => dev(page).text()).toContain('Texto antes. colado do Word');
+  expect(await dev(page).text()).not.toContain('![](');
+  expect(await dev(page).read(`${DOCS}/a4_arquivos/imagem-1.png`)).toBeNull();
+});

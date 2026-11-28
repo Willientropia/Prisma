@@ -44,7 +44,7 @@ test('Exibir: esconder o painel esquerdo e a linha de comando; modo foco esconde
 test('Exibir → Página escura: o caderno usa as cores da folha, grava no config e imprime branco (pedido do usuário, 15/11)', async ({ page }) => {
   await start(page);
   await dev(page).newDoc('caderno');
-  const pagina = page.locator('article[data-pagina="caderno"]');
+  const pagina = page.locator('[data-folha="1"]'); // caderno novo nasce em A4 (ADENDO 07): a cor de papel é a da folha, atrás do texto
   const fundo = () => pagina.evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(await fundo()).toBe('rgb(255, 255, 255)');
   await page.getByRole('tablist', { name: 'Guias da faixa de opções' }).getByRole('tab', { name: 'Exibir' }).click();

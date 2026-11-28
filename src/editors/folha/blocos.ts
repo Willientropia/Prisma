@@ -39,7 +39,14 @@ export type AreaSpan = { id: string; top: number; bottom: number; members: strin
  */
 export function areaSpans(rs: { id: string; seg: BlockSegment }[], head: number): AreaSpan[] {
   const ends = new Map<string, number>();
-  for (const r of rs) if (r.seg.type === 'fim-area' && !ends.has(r.id)) ends.set(r.id, coord(r.seg, 'y'));
+  rs.forEach((r, i) => {
+    if (r.seg.type !== 'fim-area' || ends.has(r.id)) return;
+    if ('y' in r.seg.attrs) return ends.set(r.id, coord(r.seg, 'y'));
+    // fim-area sem y (arquivo escrito à mão): o fundo vem das regiões entre as duas linhas no arquivo, como antes do F17
+    const start = rs.findIndex((x) => x.seg.type === 'area' && x.id === r.id);
+    const inside = rs.slice(start + 1, i).filter((x) => !NOT_REGION.has(x.seg.type)).map((x) => coord(x.seg, 'y'));
+    if (start >= 0 && inside.length) ends.set(r.id, Math.max(...inside) + head * 2);
+  });
   const regions = rs.filter((r) => !NOT_REGION.has(r.seg.type));
   return rs.filter((r) => r.seg.type === 'area').map((r) => {
     const top = coord(r.seg, 'y');

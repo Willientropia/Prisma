@@ -14,7 +14,7 @@ if (overQuota) {
   console.error(overQuota);
   process.exit(1);
 }
-const sh =(cmd: string, env: NodeJS.ProcessEnv = process.env) => { const r = spawnSync(cmd, { cwd: ROOT, shell: true, stdio: 'inherit', env }); if (r.status !== 0) throw new Error(`falhou: ${cmd}`); };
+const sh = (cmd: string, env: NodeJS.ProcessEnv = process.env) => { const r = spawnSync(cmd, { cwd: ROOT, shell: true, stdio: 'inherit', env }); if (r.status !== 0) throw new Error(`falhou: ${cmd}`); };
 
 // 1. msedgedriver da mesma versão do Edge/WebView2 instalado
 const edge = spawnSync('powershell', ['-NoProfile', '-Command', '(Get-Item "${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe").VersionInfo.ProductVersion'], { encoding: 'utf8' }).stdout.trim();

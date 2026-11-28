@@ -89,3 +89,12 @@ describe('[F17] área vale pela posição na tela', () => {
     expect(areaSpans(regs(`${F}area {#a y=100}\n${F}\n\n${F}calc {#c x=0 y=110}\nx := 1\n${F}\n`), 20)).toEqual([{ id: 'a', top: 100, bottom: 120, members: ['c'] }]);
   });
 });
+
+describe('[F17] fim-area sem y (arquivo escrito à mão)', () => {
+  it('o fundo da área vem das regiões entre as duas linhas no arquivo, como antes', () => {
+    const F = '```';
+    const text = [`${F}area {#a y=100}`, F, '', `${F}calc {#c x=0 y=140}`, 'x := 1', F, '', `${F}calc {#d x=0 y=200}`, 'y := 2', F, '', `${F}fim-area {#a}`, F, ''].join('\n');
+    const regs = parse(text).segments.filter((s): s is BlockSegment => s.kind === 'block').map((seg, i) => ({ id: seg.id ?? `b${i}`, seg }));
+    expect(areaSpans(regs, 20)).toEqual([{ id: 'a', top: 100, bottom: 240, members: ['c', 'd'] }]);
+  });
+});

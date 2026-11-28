@@ -29,7 +29,11 @@ export async function saveImage(docPath: string, base64: string, ext: string): P
 
 /** A imagem como data: URL, para mostrar no texto (o caminho no arquivo é relativo ao caderno). */
 export async function imageDataUrl(docPath: string, rel: string): Promise<string> {
-  const b = await platform.readBase64(joinPath(dirname(docPath), decodeURI(rel)));
+  let path: string;
+  try { path = decodeURI(rel); } catch { path = rel; } // % solto num ![](...) escrito à mão
+  // só caminho relativo dentro da pasta do caderno: absoluto ou com ".." não é lido (revisão da v0.10.0)
+  if (/^([a-z]:|[\\/])/i.test(path) || path.split(/[\\/]/).includes('..')) throw new Error(`Caminho de imagem fora da pasta do caderno: ${path}`);
+  const b = await platform.readBase64(joinPath(dirname(docPath), path));
   return `data:${MIME[extOf(rel)] ?? 'image/png'};base64,${b}`;
 }
 

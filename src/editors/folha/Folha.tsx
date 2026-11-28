@@ -152,6 +152,8 @@ export function Folha({ doc }: { doc: OpenDoc }) {
     return { region: r, members: new Set(sp.members), top: sp.top, bottom: sp.bottom, collapsed: 'recolhida' in r.seg.attrs, locked: 'travada' in r.seg.attrs, titulo: r.seg.attrs.titulo ?? '' };
   }), [regions]);
   const [areaDrag, setAreaDrag] = useState<{ id: string; dy: number } | null>(null);
+  const areaDragOff = useRef<(() => void) | null>(null);
+  useEffect(() => () => areaDragOff.current?.(), []); // folha fechada no meio do arrasto
   /** Arrastar a linha de título leva a área inteira, com as regiões de dentro, na vertical (F17, R3). */
   const onAreaDown = (e: PointerEvent<HTMLDivElement>, a: (typeof areas)[number]) => {
     if (e.button !== 0) return;
@@ -160,11 +162,19 @@ export function Folha({ doc }: { doc: OpenDoc }) {
     const lowest = Math.min(a.top, ...fresh().filter((r) => ids.includes(r.id)).map((r) => num(r.seg, 'y'))); // o grupo para na borda de cima
     const delta = (ev: globalThis.PointerEvent) => Math.max(snap(ev.clientY - e.clientY), -lowest);
     const move = (ev: globalThis.PointerEvent) => { const dy = delta(ev); setAreaDrag({ id: a.region.id, dy }); setDrag({ ids, dx: 0, dy }); };
-    const up = (ev: globalThis.PointerEvent) => {
+    // remoção garantida: soltar, gesto cancelado, folha fechada no meio (areaDragOff) ou prazo de 1 min sem soltar
+    const off = () => {
+      clearTimeout(timer);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', off);
+      areaDragOff.current = null;
       setAreaDrag(null);
       setDrag(null);
+    };
+    const timer = window.setTimeout(off, 60_000);
+    const up = (ev: globalThis.PointerEvent) => {
+      off();
       const dy = delta(ev);
       if (!dy) return;
       // linhas da área e regiões de dentro, de trás para a frente (a linha de abertura muda de tamanho)
@@ -174,8 +184,11 @@ export function Folha({ doc }: { doc: OpenDoc }) {
         edit(doc.id, r.start, r.start + first.length, next);
       }
     };
+    areaDragOff.current?.();
+    areaDragOff.current = off;
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', off);
   };
   /** Quanto uma posição y sobe por causa das áreas recolhidas acima dela. */
   const shiftAt = (y: number, self?: string) => areas.reduce((acc, a) => (a.collapsed && a.bottom <= y && a.region.id !== self ? acc + Math.max(0, a.bottom - a.top - AREA_HEAD) : acc), 0);

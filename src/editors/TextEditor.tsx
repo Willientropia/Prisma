@@ -5,6 +5,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
 import { Markdown } from 'tiptap-markdown';
+import { useWorkspace } from '../store/workspace';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 
@@ -53,13 +54,16 @@ const DocImage = Image.extend<{ resolve: ((src: string) => Promise<string>) | nu
         if (src === shown) return;
         shown = src;
         if (!resolve || /^(data|https?):/.test(src)) { img.src = src; return; }
-        resolve(src).then((u) => { if (shown === src) img.src = u; }, () => { if (shown === src) { img.removeAttribute('src'); img.alt = `Imagem não encontrada: ${decodeURI(src)}`; } });
+        resolve(src).then((u) => { if (shown === src) img.src = u; }, () => { if (shown === src) { img.removeAttribute('src'); img.alt = `Imagem não encontrada: ${safeDecode(src)}`; } });
       };
       load(String(node.attrs.src ?? ''), String(node.attrs.alt ?? ''));
       return { dom: img, update: (n) => { if (n.type !== node.type) return false; load(String(n.attrs.src ?? ''), String(n.attrs.alt ?? '')); return true; } };
     };
   },
 });
+
+/** decodeURI sem lançar: um % solto num ![](...) escrito à mão fica como está. */
+const safeDecode = (s: string) => { try { return decodeURI(s); } catch { return s; } };
 
 /** Põe uma imagem no ponto do cursor do editor (Inserir > Imagem, G3). */
 export function insertImage(ed: Editor, src: string): void {
@@ -124,7 +128,7 @@ export function TextEditor({ markdown, className, autoFocus, typedBefore, onChan
         view.dispatch(view.state.tr.insert(Math.min(pos, view.state.doc.content.size), node));
         pos += node.nodeSize;
       }
-    })();
+    })().catch((e: unknown) => useWorkspace.getState().set({ status: `Não foi possível inserir a imagem: ${e instanceof Error ? e.message : String(e)}` }));
     return true;
   };
 
@@ -150,7 +154,8 @@ export function TextEditor({ markdown, className, autoFocus, typedBefore, onChan
     },
     editorProps: {
       // imagem colada (Ctrl+V) ou arrastada para o texto: grava a cópia e põe no ponto (G3)
-      handlePaste: (view, event) => dropImages(view, [...(event.clipboardData?.files ?? [])], view.state.selection.from, event),
+      // Word e Excel mandam, junto com o texto, uma imagem do trecho copiado: com texto no que foi colado, vale o texto
+      handlePaste: (view, event) => (event.clipboardData?.types.some((t) => t === 'text/plain' || t === 'text/html') ? false : dropImages(view, [...(event.clipboardData?.files ?? [])], view.state.selection.from, event)),
       handleDrop: (view, event) => dropImages(view, [...(event.dataTransfer?.files ?? [])], view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from, event),
       handleClickOn: (_view, _pos, _node, _nodePos, event) => {
         const a = (event.target as HTMLElement).closest('a');

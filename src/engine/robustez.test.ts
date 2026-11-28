@@ -8,12 +8,12 @@ import type { LineResult } from './evaluate';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const KILL_MS = 6_000; // só o cálculo (BUG-037)
-const START_MS = 60_000; // partida do Node e do tsx, numa máquina ocupada
+const START_MS = 20_000; // partida do Node e do tsx, numa máquina ocupada; menor que o tempo do teste (30 s)
 
 /**
  * Roda a avaliação noutro processo e mata no prazo. Os KILL_MS contam só o cálculo: começam quando o processo
  * avisa "pronto", depois de o Node e o tsx carregarem o motor, como o prazo do worker no BUG-032 (BUG-037).
- * A partida tem teto próprio, folgado, para uma máquina ocupada não pendurar a suíte.
+ * A partida tem teto próprio (20 s), folgado, para uma máquina ocupada não pendurar a suíte.
  */
 function runChild(lines: string[], symbolic: boolean, opts: { partidaMs?: number } = {}): Promise<{ ms: number; out: LineResult[] }> {
   return new Promise((resolve, reject) => {

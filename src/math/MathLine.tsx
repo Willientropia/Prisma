@@ -176,7 +176,7 @@ export function MathLine(props: Props) {
   return (
     <span className={`mline${err || invalid ? ' mline-error' : ''}`} title={err} onMouseEnter={() => err && set({ status: err })}>
       <MathField key={fieldKey} latex={fieldLatex} ctx={ctx} theme={theme} size={size} focused={props.focused || refocus} initialKeys={props.initialKeys} onReady={props.onReady}
-        invalid={invalid || !!err} onInput={onInput} onCommit={onCommit} onBackspaceEmpty={onBackspaceEmpty} onFocus={() => { setRefocus(false); props.onFocus?.(); }} onLeave={props.onExit} onToText={unreadable ? undefined : props.onToText} onSymbolic={onSymbolic} onArrowEnd={onArrowEnd} assist={props.assist} />
+        invalid={invalid || !!err} onInput={onInput} onCommit={onCommit} onBackspaceEmpty={onBackspaceEmpty} onFocus={() => { setRefocus(false); props.onFocus?.(); }} onLeave={() => { setRefocus(false); props.onExit?.(); }} onToText={unreadable ? undefined : props.onToText} onSymbolic={onSymbolic} onArrowEnd={onArrowEnd} assist={props.assist} />
       {unreadable && <span className={`mline-unreadable${theme === 'dark' ? ' mline-unreadable-dark' : ''}`}>{UNREADABLE}</span>}
       {sym && <span className="mresult msymbolic"><MathMarkup latex={sym} theme={theme} size={size} className="msymbolic-value" /></span>}
       {showResult && (
