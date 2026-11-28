@@ -56,10 +56,12 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Testes de tempo no Vitest (@tempo)
         run: npx vitest run --testNamePattern "@tempo"
-      - name: Testes de tempo e imagens visuais do Windows no Playwright
-        run: |
-          npx playwright test --project=e2e --grep "@tempo"
-          npx playwright test --project=visual
+      # um comando por passo: num passo de várias linhas o PowerShell só confere o último comando, e a falha do C7-02
+      # na primeira tentativa da v0.10.0 passou despercebida
+      - name: Testes de tempo no Playwright (@tempo)
+        run: npx playwright test --project=e2e --grep "@tempo"
+      - name: Imagens visuais do Windows no Playwright
+        run: npx playwright test --project=visual
       - name: App real (test:app)
         run: npm run test:app
       - name: Resultados dos testes (quando algo falhou)

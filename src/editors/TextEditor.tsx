@@ -42,23 +42,25 @@ const PageBreaks = Extension.create({
  */
 const DocImage = Image.extend<{ resolve: ((src: string) => Promise<string>) | null; inline: boolean; allowBase64: boolean; HTMLAttributes: Record<string, unknown> }>({
   addOptions() { return { inline: false, allowBase64: false, HTMLAttributes: {}, resolve: null }; }, // as da extensão de imagem, mais o resolve
-  addNodeView() {
+  // Sem desenhador de nó (addNodeView): com ele o TipTap desenha o documento inteiro duas vezes ao criar cada editor,
+  // e um caderno de 1 MB passava a abrir em 1,2 s em vez de 0,44 s (C7-02 barrou a release da v0.10.0).
+  // O img sai com o caminho em data-src; o complemento abaixo põe a imagem pronta depois de cada atualização.
+  renderHTML({ HTMLAttributes }) {
+    const { src, ...rest } = HTMLAttributes as { src?: string };
+    return ['img', { ...rest, 'data-src': src ?? '', class: 'doc-image', draggable: 'false' }];
+  },
+  addProseMirrorPlugins() {
     const resolve = this.options.resolve;
-    return ({ node }) => {
-      const img = document.createElement('img');
-      img.className = 'doc-image';
-      img.draggable = false;
-      let shown = '';
-      const load = (src: string, alt: string) => {
-        img.alt = alt;
-        if (src === shown) return;
-        shown = src;
-        if (!resolve || /^(data|https?):/.test(src)) { img.src = src; return; }
-        resolve(src).then((u) => { if (shown === src) img.src = u; }, () => { if (shown === src) { img.removeAttribute('src'); img.alt = `Imagem não encontrada: ${safeDecode(src)}`; } });
-      };
-      load(String(node.attrs.src ?? ''), String(node.attrs.alt ?? ''));
-      return { dom: img, update: (n) => { if (n.type !== node.type) return false; load(String(n.attrs.src ?? ''), String(n.attrs.alt ?? '')); return true; } };
+    const fill = (root: HTMLElement) => {
+      for (const img of root.querySelectorAll<HTMLImageElement>('img.doc-image[data-src]')) {
+        const src = img.dataset.src ?? '';
+        if (img.dataset.shown === src) continue; // já resolvida (o ProseMirror reaproveita o img enquanto o nó não muda)
+        img.dataset.shown = src;
+        if (!resolve || /^(data|https?):/.test(src)) { img.src = src; continue; }
+        resolve(src).then((u) => { if (img.dataset.shown === src) img.src = u; }, () => { if (img.dataset.shown === src) { img.removeAttribute('src'); img.alt = `Imagem não encontrada: ${safeDecode(src)}`; } });
+      }
     };
+    return [new Plugin({ view: (view) => { fill(view.dom); return { update: (v) => fill(v.dom) }; } })];
   },
 });
 

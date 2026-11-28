@@ -28,8 +28,11 @@ if (!existsSync(driver)) {
   const res = await fetch(`https://msedgedriver.microsoft.com/${edge}/edgedriver_win64.zip`);
   if (!res.ok) throw new Error(`Download do msedgedriver falhou: HTTP ${res.status}`);
   writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
-  sh(`powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '${zip}' -DestinationPath '${driverDir}'"`);
+  // tar (Windows 10 e 11): o Expand-Archive do powershell 5.1, chamado de dentro do PowerShell 7 (passo do
+  // release.yml), carrega o módulo do 7 e falha com MethodCountCouldNotFindBest sem devolver erro (v0.10.0)
+  sh(`tar -xf "${zip}" -C "${driverDir}"`);
 }
+if (!existsSync(driver)) throw new Error(`msedgedriver não encontrado depois de extrair: ${driver}`);
 const tauriDriver = join(process.env.USERPROFILE ?? '', '.cargo/bin/tauri-driver.exe');
 if (!existsSync(tauriDriver)) sh('cargo install tauri-driver --locked');
 
