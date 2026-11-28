@@ -51,6 +51,16 @@ register('exibir.paginaEscura', {
       .catch((e: unknown) => say(`Não foi possível salvar as configurações: ${e instanceof Error ? e.message : String(e)}`));
   },
 });
+// Grade de fundo da folha (pedido do usuário, 28/11): liga e desliga em Exibir ou Organizar; vale para todas as folhas
+register('folha.grade', {
+  label: 'Grade',
+  run: () => {
+    const on = st().config.folha_grade === false;
+    void saveConfig({ folha_grade: on })
+      .then(() => say(on ? 'Grade ligada' : 'Grade desligada'))
+      .catch((e: unknown) => say(`Não foi possível salvar as configurações: ${e instanceof Error ? e.message : String(e)}`));
+  },
+});
 // Exibir > Assistente dinâmico (ADENDO 06, 3.1): ligado por padrão, salvo na configuração
 register('exibir.assistente', {
   run: () => {

@@ -486,3 +486,22 @@ test('[BUG-039] letra digitada logo depois do Espaço que vira a região em text
   await page.keyboard.type('asa');
   await expect.poll(() => dev(page).text()).toContain('batata casa');
 });
+
+test('[BUG-040] Backspace no marcador vazio depois do resultado apaga o "=" e o resultado, como no SMath; o cursor volta à expressão', async ({ page }) => {
+  await start(page);
+  const F = '```';
+  await dev(page).write(`${DOCS}/igual.prsf`, `---\ntipo: folha\ntitulo: Igual\nbibliotecas: []\npagina: {largura: 1200, altura: 1600, grade: 20}\nversao_formato: 1\n---\n\n${F}calc {#a x=40 y=40}\nZ := 2 + 3 = ?\n${F}\n\n${F}calc {#b x=40 y=120}\nZ = ?\n${F}\n`);
+  await dev(page).open(`${DOCS}/igual.prsf`);
+  await expect.poll(() => resultTexts(page)).toEqual(['5', '5']);
+  for (const [id, before, after] of [['a', 'Z := 2 + 3 = ?', 'Z := 2 + 3'], ['b', 'Z = ?', 'Z']] as const) {
+    await focusField(page, page.locator(`[data-region="${id}"] math-field`).first());
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowRight'); // vai para o marcador de unidade, depois do resultado
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('.unit-input'))).toBe(true);
+    await page.keyboard.press('Backspace');
+    await expect.poll(() => dev(page).text()).toContain(`${F}calc {#${id} x=40 y=${id === 'a' ? 40 : 120}}\n${after}\n${F}`);
+    expect(await dev(page).text()).not.toContain(`\n${before}\n`);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName === 'MATH-FIELD' && !document.activeElement.closest('.unit-input'))).toBe(true);
+  }
+  await expect.poll(() => resultTexts(page)).toEqual([]); // os dois resultados sumiram
+});

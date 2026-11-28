@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '../components/ui';
 import {
-  latexToLine, latexToTarget, latexToUnit, lineToLatex, lineToLinear, nodeLatex, nodeToLinear, parseLinear, splitComment, unitFromMathjs, unitLatex, unitToLinear,
+  latexToLine, latexToTarget, latexToUnit, lineToLatex, lineToLinear, nodeLatex, nodeToLinear, parseLinear, splitComment, unitFromMathjs, unitLatex, unitToLinear, withoutResult,
   type LatexCtx, type Line, type Node, type Unit,
 } from '../format/mathlinear';
 import { math } from '../engine/math';
@@ -62,6 +62,7 @@ export function MathLine(props: Props) {
   const unreadable = !!code.trim() && !parsed;
   const [invalid, setInvalid] = useState(false);
   const [unitEdit, setUnitEdit] = useState(false);
+  const [refocus, setRefocus] = useState(false); // depois de apagar o resultado (BUG-040), o campo pede o foco de novo
   const [fieldKey, setFieldKey] = useState(0); // muda para o campo voltar ao que o arquivo mostra (linha ilegível mantida)
   const live = useRef(0);
   const rawNow = useRef(raw); rawNow.current = raw; // a linha ainda é a do diálogo quando a resposta chega?
@@ -174,8 +175,8 @@ export function MathLine(props: Props) {
   const onArrowEnd = () => { if (!showResult || unitEdit) return false; setUnitEdit(true); return true; };
   return (
     <span className={`mline${err || invalid ? ' mline-error' : ''}`} title={err} onMouseEnter={() => err && set({ status: err })}>
-      <MathField key={fieldKey} latex={fieldLatex} ctx={ctx} theme={theme} size={size} focused={props.focused} initialKeys={props.initialKeys} onReady={props.onReady}
-        invalid={invalid || !!err} onInput={onInput} onCommit={onCommit} onBackspaceEmpty={onBackspaceEmpty} onFocus={props.onFocus} onLeave={props.onExit} onToText={unreadable ? undefined : props.onToText} onSymbolic={onSymbolic} onArrowEnd={onArrowEnd} assist={props.assist} />
+      <MathField key={fieldKey} latex={fieldLatex} ctx={ctx} theme={theme} size={size} focused={props.focused || refocus} initialKeys={props.initialKeys} onReady={props.onReady}
+        invalid={invalid || !!err} onInput={onInput} onCommit={onCommit} onBackspaceEmpty={onBackspaceEmpty} onFocus={() => { setRefocus(false); props.onFocus?.(); }} onLeave={props.onExit} onToText={unreadable ? undefined : props.onToText} onSymbolic={onSymbolic} onArrowEnd={onArrowEnd} assist={props.assist} />
       {unreadable && <span className={`mline-unreadable${theme === 'dark' ? ' mline-unreadable-dark' : ''}`}>{UNREADABLE}</span>}
       {sym && <span className="mresult msymbolic"><MathMarkup latex={sym} theme={theme} size={size} className="msymbolic-value" /></span>}
       {showResult && (
@@ -183,6 +184,12 @@ export function MathLine(props: Props) {
           <MathMarkup latex="=" theme={theme} size={size} />
           {unitEdit ? (
             <UnitInput theme={theme} size={size} assist={props.assist && { items: unitItems, auto: props.assist.auto, units: true, openOnFocus: true }} result={result ?? { kind: 'eval' }} current={parsed && parsed.kind !== 'expr' ? { unit: parsed.unit, conv: parsed.conv } : undefined}
+              onRemove={() => { // Backspace no marcador vazio: apaga o "=" e o resultado, como no SMath (BUG-040)
+                setUnitEdit(false);
+                if (!parsed || parsed.kind === 'expr') return;
+                props.onWrite(lineToLinear(withoutResult(parsed)) + (comment ? ` ${comment.trim()}` : ''));
+                setRefocus(true); // o cursor volta para o fim da expressão
+              }}
               onDone={(u, how) => {
                 setUnitEdit(false);
                 if (how === 'enter' || how === 'shift-enter') queueMicrotask(() => props.onEnter?.(how === 'shift-enter'));
@@ -211,7 +218,7 @@ export function MathLine(props: Props) {
  * deixa a borda vermelha e avisa na barra de status. onDone(undefined) = cancelado; onDone(null) = sem unidade.
  */
 type Target = { unit?: Unit; conv?: Node };
-function UnitInput({ theme, size, result, current, onDone, assist }: { theme: 'paper' | 'dark'; size: number; result: LineResult; current?: Target; onDone: (t: Target | null | undefined, how: Commit) => void; assist?: AssistSource }) {
+function UnitInput({ theme, size, result, current, onDone, onRemove, assist }: { theme: 'paper' | 'dark'; size: number; result: LineResult; current?: Target; onDone: (t: Target | null | undefined, how: Commit) => void; onRemove: () => void; assist?: AssistSource }) {
   const [bad, setBad] = useState(false);
   const set = useWorkspace((s) => s.set);
   const finish = (latex: string, how: Commit) => {
@@ -241,7 +248,7 @@ function UnitInput({ theme, size, result, current, onDone, assist }: { theme: 'p
   return (
     <span className="unit-input">
       <MathField latex={current?.unit ? unitLatex(current.unit) : current?.conv ? nodeLatex(current.conv) : ''} ctx={{}} theme={theme} size={size} focused selectOnFocus invalid={bad} onCommit={finish}
-        onLeave={() => onDone(undefined, 'blur')} /* sair sem digitar também fecha o marcador */ ariaLabel="Unidade do resultado" assist={assist} />
+        onLeave={() => onDone(undefined, 'blur')} /* sair sem digitar também fecha o marcador */ ariaLabel="Unidade do resultado" assist={assist} onBackspaceEmpty={onRemove} />
     </span>
   );
 }

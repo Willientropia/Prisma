@@ -65,6 +65,7 @@
   background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 20px 20px;
 }
+:global(html[data-sem-grade]) .sheet { background-image: none; } /* Exibir > Grade desligada; as regiões seguem encaixando na grade */
 .region { position: absolute; color: var(--math-var); padding: 3px; border: 1px solid transparent; cursor: move; }
 .region > * { cursor: auto; }
 .regionOff:hover { border-color: var(--border); }

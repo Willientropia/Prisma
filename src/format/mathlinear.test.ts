@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { latexToLine, latexToUnit, lineToLinear, MathSyntaxError, parseLinear, toLatex, toLinear, unitFromMathjs, unitToLinear } from './mathlinear';
+import { latexToLine, latexToUnit, lineToLinear, MathSyntaxError, parseLinear, toLatex, toLinear, unitFromMathjs, unitToLinear, withoutResult } from './mathlinear';
 import { blocks, lines, parse } from './doc';
 import { loadGolden, ROOT, walk } from '../../tests/helpers/files';
 import { readFileSync } from 'node:fs';
@@ -324,5 +324,13 @@ describe('[F12] bordas da leitura', () => {
   });
   it('B16: [[1, 2], [3, 4]] abre como matriz 2×2', () => {
     expect(toLinear(toLatex('M := [[1, 2], [3, 4]]'))).toBe('M := [1, 2; 3, 4]');
+  });
+});
+
+describe('[BUG-040] apagar o "=" tira o resultado da linha', () => {
+  it('definição com resultado vira só definição; avaliação vira a expressão; a conversão sai junto', () => {
+    expect(lineToLinear(withoutResult(parseLinear('Z := R + i*X = ?')))).toBe('Z := R + i*X');
+    expect(lineToLinear(withoutResult(parseLinear('x = ? mm')))).toBe('x');
+    expect(lineToLinear(withoutResult(parseLinear('y := 2')))).toBe('y := 2');
   });
 });

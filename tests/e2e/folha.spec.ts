@@ -205,3 +205,17 @@ test('[F05] linha com for(..., v[i] := ...) e nome com % abrem como campo editá
   expect(await dev(page).text()).toBe(head + body);
   await expect(page.locator('[data-region="a"] .mresult-value')).toContainText('9');
 });
+
+test('[F18-01] Exibir > Grade desliga e liga a grade de fundo da folha, e a escolha fica nas configurações', async ({ page }) => {
+  await start(page);
+  await dev(page).open(`${CALC}/string-3.prsf`);
+  const sheet = page.getByLabel('Folha');
+  const grid = () => sheet.evaluate((e) => getComputedStyle(e).backgroundImage);
+  expect(await grid()).toContain('linear-gradient');
+  await page.getByRole('tablist', { name: 'Guias da faixa de opções' }).getByRole('tab', { name: 'Exibir' }).click();
+  await page.getByRole('button', { name: 'Grade', exact: true }).click();
+  await expect.poll(grid).toBe('none');
+  await expect(page.locator('footer span').first()).toHaveText('Grade desligada');
+  await page.getByRole('button', { name: 'Grade', exact: true }).click();
+  await expect.poll(grid).toContain('linear-gradient');
+});

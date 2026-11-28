@@ -323,6 +323,13 @@ export function nodeToLinear(n: Node): string {
   }
 }
 
+/** A linha sem o "= ?" e sem a conversão: definição com resultado volta a ser só definição; avaliação vira a expressão (BUG-040). */
+export function withoutResult(l: Line): Line {
+  if (l.kind === 'def') return { kind: 'def', lhs: l.lhs, rhs: l.rhs };
+  if (l.kind === 'eval') return { kind: 'expr', expr: l.expr };
+  return l;
+}
+
 export function lineToLinear(l: Line): string {
   const tgt = (x: { unit?: Unit; conv?: Node }) => (x.unit ? ` ${unitToLinear(x.unit)}` : x.conv ? ` ${nodeToLinear(x.conv)}` : '');
   if (l.kind === 'def') return `${nodeToLinear(l.lhs)} := ${nodeToLinear(l.rhs)}${l.show ? ` = ?${tgt(l)}` : ''}`;
