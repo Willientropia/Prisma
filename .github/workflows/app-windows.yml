@@ -1,0 +1,30 @@
+# App real (test:app) no windows-latest, sem compilar instalador nem publicar nada: para acertar o test:app no
+# GitHub sem mover a tag da versão a cada tentativa (release da v0.10.0). Os mesmos passos do release.yml até o
+# test:app. Uso: push num ramo app/*, ou Actions > App real no Windows > Run workflow.
+name: App real no Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['app/**']
+
+jobs:
+  app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - name: App real (test:app)
+        run: npm run test:app
+      - name: Resultados (quando algo falhou)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-app
+          path: test-results/
+          retention-days: 14
