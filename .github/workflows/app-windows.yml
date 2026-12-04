@@ -22,7 +22,7 @@ jobs:
       - name: App real (test:app)
         run: npm run test:app
       - name: Resultados (quando algo falhou)
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results-app

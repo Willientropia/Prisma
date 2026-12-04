@@ -76,6 +76,25 @@ const env = { ...process.env, PRISMA_HOME: home, PRISMA_APP: app };
   spawnSync('powershell', ['-NoProfile', '-Command', `Get-Process prisma -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '${app.replace(/'/g, "''")}' } | Stop-Process -Force`], { stdio: 'ignore' });
 }
 
+// 3c. diagnóstico: uma sessão direto no msedgedriver, com o registro detalhado dele (test-results/msedgedriver.log)
+// e a linha de comando dos processos do app e do WebView2 durante a espera. No Actions a sessão pelo tauri-driver
+// parava em "DevToolsActivePort file doesn't exist" sem dizer mais nada (v0.10.0).
+if (process.env.GITHUB_ACTIONS) {
+  mkdirSync(join(ROOT, 'test-results'), { recursive: true });
+  const md = spawn(driver, ['--port=9515', '--verbose', `--log-path=${join(ROOT, 'test-results/msedgedriver.log')}`], { env, stdio: 'ignore' });
+  await new Promise((r) => setTimeout(r, 1500));
+  const procs = () => ps(`Get-CimInstance Win32_Process | Where-Object { $_.Name -in @('prisma.exe', 'msedgewebview2.exe') } | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)" } | Select-Object -First 8`);
+  const timer = setInterval(() => console.log(`processos:\n${procs().slice(0, 3000)}`), 20_000);
+  const caps = { capabilities: { alwaysMatch: { browserName: 'webview2', 'ms:edgeOptions': { binary: app, webviewOptions: {} } } } };
+  const res = await fetch('http://127.0.0.1:9515/session', { method: 'POST', body: JSON.stringify(caps), signal: AbortSignal.timeout(150_000) }).then((r) => r.text()).catch((e: Error) => `erro: ${e.message}`);
+  clearInterval(timer);
+  console.log(`sessão direta no msedgedriver: ${res.slice(0, 1500)}`);
+  const id = /"sessionId":"([^"]+)"/.exec(res)?.[1];
+  if (id) await fetch(`http://127.0.0.1:9515/session/${id}`, { method: 'DELETE' }).catch(() => {});
+  md.kill();
+  spawnSync('powershell', ['-NoProfile', '-Command', `Get-Process prisma -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '${app.replace(/'/g, "''")}' } | Stop-Process -Force`], { stdio: 'ignore' });
+}
+
 // 4. tauri-driver + testes
 const td = spawn(tauriDriver, ['--native-driver', driver], { env, stdio: 'inherit' });
 await new Promise((r) => setTimeout(r, 1500)); // ponytail: espera fixa o driver abrir a porta 4444; trocar por sondagem se ficar instável
