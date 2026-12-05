@@ -2,6 +2,10 @@
 
 Cada versão tem uma tag `vX.Y.Z` no git com esta mesma descrição.
 
+## Em andamento
+
+- test:app no Windows do GitHub: a janela passa a nascer no `setup` e, no binário de depuração, recebe os argumentos que o msedgedriver põe em `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` (o WebView2 ignorava a variável e a sessão não abria); o script baixa o driver na versão do WebView2 e, no Actions, registra um diagnóstico.
+
 ## v0.10.0 — 2026-11-28
 
 Caderno como documento (ADENDO 07: página A4 ou contínua, Arial 12, Fonte, imagens), folha (F13 a F18: checklist do SMath, copiar e colar, seleção e setas, áreas pela posição, Grade) e as correções BUG-033 a BUG-040. O VPS passa a desenvolver, verificar e lançar: o verify do Linux (verde no push) e, no windows-latest, o release.yml com cargo test, testes de tempo, imagens visuais do Windows e app real.

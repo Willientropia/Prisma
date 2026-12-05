@@ -49,6 +49,18 @@ pub fn run() {
       if let Err(e) = appdata::first_run(app.handle()) {
         eprintln!("Prisma: não foi possível criar as pastas do usuário: {e}");
       }
+      // A janela nasce aqui, e não pela configuração, por causa do test:app: o msedgedriver pede a porta de depuração
+      // pela variável WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, mas o WebView2 a ignora quando o app passa argumentos
+      // próprios (o wry passa os dele), e a sessão não abria ("DevToolsActivePort file doesn't exist", v0.10.0 no
+      // GitHub). Só no binário de depuração, que é o do teste: o instalado não abre porta de depuração.
+      let window = app.config().app.windows.first().cloned().ok_or("tauri.conf.json sem janela")?;
+      #[allow(unused_mut)]
+      let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &window)?;
+      #[cfg(all(windows, debug_assertions))]
+      if let Ok(args) = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS") {
+        builder = builder.additional_browser_args(&args);
+      }
+      builder.build()?;
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()
