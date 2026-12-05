@@ -41,7 +41,10 @@ export async function start(page: Page) {
 /** Clica no campo e espera o foco chegar (o MathLive leva alguns quadros), como uma pessoa faria. */
 export async function focusField(page: Page, field: Locator) {
   await field.click();
-  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('MATH-FIELD');
+  // o campo clicado, não qualquer campo: com outro campo já em foco, o clique só passa o foco dezenas de ms depois, e as
+  // teclas seguintes iam para o campo anterior (BUG-040 falhava 6 em 15 com a cobertura ligada)
+  await expect.poll(() => field.evaluate((el) => el === document.activeElement || el.contains(document.activeElement))).toBe(true);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MATH-FIELD');
 }
 
 export const resultTexts = (page: Page) => page.locator('.mresult-value').allTextContents().then((a) => a.map((t) => t.replace(/\s/g, '')));
